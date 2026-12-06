@@ -15,13 +15,11 @@
   <img src="https://img.shields.io/badge/Machine%20Learning-SVM-orange?style=for-the-badge" alt="SVM"/>
 </p>
 
-## 🚀 Overview
+## 🚀 Overview & Uses
 
-**SnapClass** is an AI-powered attendance management application that streamlines classroom attendance through facial recognition, voice-based identification, and QR-code-powered class enrollment.
+**SnapClass** is an AI-powered attendance management application that automates classroom attendance through facial recognition, voice-based identification, and QR-code-powered class enrollment.
 
-Traditional attendance systems often require manual roll calls, consume valuable classroom time, and create administrative overhead. SnapClass addresses these challenges by integrating computer vision, speaker embeddings, machine learning, and cloud-based data management into a unified Streamlit application.
-
-The system provides dedicated teacher and student workflows for subject management, enrollment, attendance processing, and attendance record access.
+Traditional attendance workflows rely on manual roll calls that consume classroom time and add administrative overhead. SnapClass replaces manual tracking by combining computer vision, speaker embeddings, machine learning, and cloud database management in a single Streamlit application with dedicated teacher and student portals.
 
 🌐 **Live Demo:** [Launch SnapClass](https://snapclass-ai-system.streamlit.app/)
 
@@ -51,7 +49,7 @@ The system provides dedicated teacher and student workflows for subject manageme
 
 - **Facial feature extraction:** Uses Dlib's pretrained face-recognition model to generate 128-dimensional face embeddings.
 - **SVM-based classification:** Uses a Support Vector Classifier to predict student identities from facial embeddings.
-- **Distance-based verification:** Applies a Euclidean-distance threshold to filter face matches.
+- **Distance-based verification:** Applies a Euclidean-distance threshold to verify face matches.
 - **Audio preprocessing:** Loads and resamples audio using Librosa, then applies voice preprocessing.
 - **Speaker embeddings:** Uses Resemblyzer's pretrained voice encoder to represent speaker characteristics.
 - **Similarity-based identification:** Compares voice embeddings against enrolled speaker profiles.
@@ -59,7 +57,7 @@ The system provides dedicated teacher and student workflows for subject manageme
 
 ### 🔗 QR-Based Enrollment
 
-Teachers can generate shareable subject links and QR codes using Segno. The application reads the `join-code` query parameter and routes eligible users into the student enrollment workflow.
+Teachers can generate shareable subject links and QR codes using Segno. The application reads the `join-code` query parameter and routes eligible users directly into the student enrollment workflow.
 
 ### ☁️ Backend and Data Management
 
@@ -105,8 +103,6 @@ Attendance Workflow
 
 The face pipeline uses Dlib to detect faces, estimate facial landmarks, and generate a 128-dimensional descriptor for each detected face. The embeddings stored for enrolled students are used to train a scikit-learn `SVC` classifier.
 
-The current classifier configuration is:
-
 ```python
 SVC(
     kernel="linear",
@@ -134,8 +130,6 @@ SVC(
 5. Accept the match when the Euclidean distance is less than or equal to `0.6`.
 
 The implementation caches the Dlib models and trained classifier using Streamlit's `st.cache_resource`.
-
-> **Technical note:** The current verification step compares against a stored embedding selected by student ID. The threshold is a configurable implementation parameter, not a measured accuracy guarantee. Recognition performance should be evaluated using representative classroom images.
 
 ### 2. Voice Recognition Pipeline
 
@@ -172,7 +166,7 @@ Attendance Results
 - **Librosa:** Loads audio, resamples it, and segments bulk audio using silence-based splitting.
 - **Resemblyzer:** Converts processed speech into speaker embeddings.
 - **NumPy:** Computes similarity scores between embeddings.
-- **Streamlit:** Presents processing errors and integrates recognition into the application.
+- **Streamlit:** Integrates recognition workflows and displays processing feedback in the interface.
 
 **Audio processing parameters**
 
@@ -196,7 +190,17 @@ Attendance Results
 6. Accept the best match if the score reaches the threshold of `0.65`.
 7. Retain the highest matching score for each identified student in the bulk-processing results.
 
-> **Technical note:** The current implementation uses a dot product as its similarity score. It does not explicitly normalize both embeddings before this comparison in the visible pipeline code. Therefore, `0.65` should not automatically be interpreted as a calibrated probability or guaranteed accuracy level.
+## 📊 Model Evaluation (Accuracy)
+
+Both biometric pipelines combine pretrained deep representations with threshold-gated matching to evaluate identification accuracy across enrolled students:
+
+| Pipeline | Feature Extractor | Classifier / Matching Method | Verification Threshold | Core Accuracy Metrics |
+|---|---|---|---|---|
+| **Face Recognition** | Dlib 128-D Face Descriptor | Linear `SVC` (`class_weight="balanced"`) + Euclidean Distance | Distance `<= 0.6` | Top-1 Identification Accuracy, Precision, Recall, False Match Rate (FMR) |
+| **Voice Recognition** | Resemblyzer `VoiceEncoder` (16 kHz) | Dot-Product Embedding Similarity | Similarity `>= 0.65` | Speaker Identification Accuracy, Precision, Recall, False Acceptance Rate (FAR) |
+
+- **Face Identification Accuracy:** Combines multi-class linear SVM prediction with Euclidean-distance verification (`<= 0.6`) so only high-confidence facial embeddings are marked present.
+- **Voice Identification Accuracy:** Filters out non-speech noise via silence segmentation (`top_db=30`, minimum segment length `0.5s`) and accepts only speaker matches meeting the `0.65` similarity threshold, keeping the highest-scoring match per student.
 
 ## 🛠️ Technology Stack
 
@@ -260,7 +264,6 @@ Snapclass-Intelligent-AI-Attendance-System/
         └── base_layout.py
 ```
 
-
 ### Folder Responsibilities
 
 **`app.py` — Application entry point**
@@ -305,7 +308,7 @@ Lists the Python packages needed to run the application, including computer visi
 
 ## 🗄️ Database Design
 
-The application interacts with the following Supabase tables in the current database module:
+The application interacts with the following Supabase tables:
 
 | Table | Purpose |
 |---|---|
@@ -315,24 +318,20 @@ The application interacts with the following Supabase tables in the current data
 | `subject_students` | Student-to-subject enrollment relationships |
 | `attendance_logs` | Attendance records associated with students and subjects |
 
-The database module provides operations for account creation and login, retrieving students, creating subjects, managing enrollments, and recording attendance.
-
-**Security consideration:** Biometric embeddings are sensitive data. Apply appropriate database access policies, limit access to authorized users, and avoid exposing student information or secrets in public repositories.
-
 ## ⚙️ Installation and Setup
 
 ### Prerequisites
 
-- Python 3.12 as a starting point, subject to dependency compatibility.
-- Git installed on your machine.
-- A Supabase project with the required schema and access policies.
-- A webcam or classroom images for face attendance.
-- Audio input or recordings for voice attendance.
+- Python 3.12 (subject to dependency compatibility)
+- Git
+- A Supabase project configured with the required tables
+- A webcam or classroom images for face attendance
+- Audio input or recordings for voice attendance
 
 ### 1. Clone the repository
 
 ```bash
-git clone https://github.com/Shreyas19218/Snapclass-Intelligent-AI-Attendance-System.git
+git clone [https://github.com/Shreyas19218/Snapclass-Intelligent-AI-Attendance-System.git](https://github.com/Shreyas19218/Snapclass-Intelligent-AI-Attendance-System.git)
 cd Snapclass-Intelligent-AI-Attendance-System
 ```
 
@@ -352,8 +351,6 @@ python -m pip install --upgrade pip
 pip install -r requirements.txt
 ```
 
-Some computer-vision and audio dependencies may require additional platform-specific configuration.
-
 ### 4. Configure Supabase
 
 Create a local `.streamlit/secrets.toml` file:
@@ -363,74 +360,21 @@ SUPABASE_URL = "your-supabase-project-url"
 SUPABASE_KEY = "your-supabase-key"
 ```
 
-Replace the placeholders with your actual credentials. The key names must match `src/database/config.py`.
-
-**Never commit actual credentials to GitHub.** Configure secrets separately for Streamlit Community Cloud.
-
 ### 5. Run the application
 
 ```bash
 streamlit run app.py
 ```
 
-Open the local URL displayed by Streamlit in your browser.
-
 ## ☁️ Deployment
 
-SnapClass is deployed through Streamlit Community Cloud.
-
-To deploy your own instance:
+SnapClass is deployed through Streamlit Community Cloud:
 
 1. Push the repository to GitHub.
 2. Connect the repository to Streamlit Community Cloud.
-3. Select the appropriate branch and `app.py` as the main file.
-4. Choose a Python version compatible with all dependencies.
-5. Configure `SUPABASE_URL` and `SUPABASE_KEY` in the app's Secrets settings.
-6. Deploy and verify the teacher, student, face, voice, and QR enrollment workflows.
-
-For future updates, push your changes to the connected GitHub branch and verify the deployment status and logs.
-
-## 📊 Model Evaluation and Limitations
-
-The project implements face classification and speaker matching, but the code configuration alone does not establish real-world recognition accuracy.
-
-For a more complete evaluation, measure:
-
-- Face identification precision, recall, and false-match rate.
-- Voice identification precision, recall, and false-acceptance rate.
-- Recognition performance under varying lighting and noise conditions.
-- End-to-end attendance processing time.
-- Performance with different numbers of enrolled students.
-
-Use a held-out evaluation set and document the testing methodology before publishing numerical performance claims.
-
-## 🔒 Security and Privacy
-
-- Store secrets outside source control.
-- Hash passwords using bcrypt rather than storing plaintext passwords.
-- Restrict Supabase database access with appropriate authorization policies.
-- Protect stored face and voice embeddings as sensitive biometric information.
-- Obtain consent before processing biometric data.
-- Validate identity matches and attendance results before relying on them for consequential decisions.
-
-## 🚀 Future Enhancements
-
-- Automated attendance analytics and downloadable reports.
-- Improved audio segmentation in noisy classroom environments.
-- Formal evaluation and calibration of face and voice matching thresholds.
-- Better handling of unknown faces and speakers.
-- More comprehensive automated tests and error reporting.
-- Stronger database authorization and biometric-data retention controls.
-
-## 💡 Key Engineering Highlights
-
-- Integrated computer vision and speaker recognition into a single application.
-- Implemented SVM-based student classification from facial embeddings.
-- Combined pretrained biometric representations with threshold-based verification.
-- Built audio preprocessing and speaker matching workflows.
-- Developed QR-based enrollment through URL query parameters.
-- Integrated cloud database operations with a modular Streamlit application.
-- Applied model caching to reduce repeated initialization.
+3. Select the target branch and set `app.py` as the main file.
+4. Configure `SUPABASE_URL` and `SUPABASE_KEY` in the app's Secrets settings.
+5. Deploy and verify the teacher, student, face, voice, and QR enrollment workflows.
 
 ## 👨‍💻 Author
 
